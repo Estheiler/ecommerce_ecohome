@@ -1,0 +1,362 @@
+{
+	"info": {
+		"_postman_id": "e7c4f1a2-9b2d-4f3a-8c5e-d6b7a8f9c0d1",
+		"name": "EcoHome E-commerce API — U1/U2/U3",
+		"description": "Colección completa del backend EcoHome Store. Cubre las tres unidades del proyecto:\n\n• U1: Autenticación JWT + CRUD de productos con roles.\n• U2: Chat corporativo en tiempo real (Socket.IO + PostgreSQL).\n• U3: Trazabilidad de productos (creator_username desde JWT) + estadísticas por usuario.\n\nFlujo de uso recomendado:\n1. Ejecutar 'Login' → el token se guarda automáticamente en {{jwt_token}}.\n2. Usar las rutas protegidas con Bearer Token ya configurado.\n\nVariables de colección: {{base_url}} = http://localhost:3000/api | {{jwt_token}} (auto-poblado).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health",
+			"description": "Endpoints de estado del servidor. No requieren autenticación.",
+			"item": [
+				{
+					"name": "Root",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3000/",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3000",
+							"path": [""]
+						},
+						"description": "Ruta raíz. Retorna un mensaje de bienvenida con links a /health y /api."
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3000/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "3000",
+							"path": ["health"]
+						},
+						"description": "Estado completo del servidor.\n\nVerifica:\n• Conexión a PostgreSQL (SELECT 1)\n• Uptime del proceso Node.js\n• Tiempo de respuesta del health check\n• Estado del WebSocket (Socket.IO)\n• Lista de todos los endpoints disponibles\n\nCódigo 200 → todo ok.\nCódigo 503 → servidor degradado (BD caída o inaccesible)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Auth",
+			"description": "Endpoints de autenticación. El Login guarda automáticamente el token en la variable {{jwt_token}} de la colección.",
+			"item": [
+				{
+					"name": "Signup",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"milton_admin\",\n    \"email\": \"admin@ecohome.com\",\n    \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/signup",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "signup"]
+						},
+						"description": "Registra un nuevo usuario. El rol por defecto es 'client'. Para asignar rol 'admin' se debe actualizar directamente en la base de datos."
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Guarda automáticamente el token en la variable de colección {{jwt_token}}",
+									"// así no hay que copiarlo manualmente después de cada login.",
+									"const res = pm.response.json();",
+									"if (res.token) {",
+									"    pm.collectionVariables.set('jwt_token', res.token);",
+									"    console.log('✅ Token JWT guardado en {{jwt_token}}');",
+									"} else {",
+									"    console.warn('⚠️ No se encontró token en la respuesta');",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@ecohome.com\",\n    \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						},
+						"description": "Inicia sesión y obtiene el token JWT. El script de prueba guarda el token automáticamente en {{jwt_token}}, listo para usarse en las rutas protegidas."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Products",
+			"description": "CRUD completo de productos. Desde la Unidad 3, los endpoints de consulta incluyen el campo creator_username con el nombre del usuario que creó cada producto. La creación toma el creador directamente del JWT (no del body), garantizando que el cliente no pueda manipular ese dato.",
+			"item": [
+				{
+					"name": "Get All Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": ["{{base_url}}"],
+							"path": ["products"]
+						},
+						"description": "Retorna todos los productos ordenados por fecha de creación (más reciente primero). Acceso público, no requiere token.\n\nRespuesta incluye (desde U3 — Trazabilidad):\n• id, name, price\n• created_by: ID del usuario creador\n• creator_username: nombre del creador (JOIN con tabla users)\n• created_at, updated_at"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Product by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/1",
+							"host": ["{{base_url}}"],
+							"path": ["products", "1"]
+						},
+						"description": "Retorna el detalle de un producto específico por ID. Incluye creator_username igual que el endpoint de lista. Acceso público."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Products Stats by User",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/stats/by-user",
+							"host": ["{{base_url}}"],
+							"path": ["products", "stats", "by-user"]
+						},
+						"description": "Retorna el conteo de productos agrupado por usuario creador. Equivale al contador dinámico 'Nombre (N)' que muestran React y Flutter.\n\nUsa GROUP BY en PostgreSQL para mayor eficiencia en catálogos grandes.\n\nRespuesta ejemplo:\n[\n  { \"username\": \"milton_admin\", \"total\": 5 },\n  { \"username\": \"ana_admin\",    \"total\": 2 }\n]\n\nRequiere token JWT. (Unidad 3)"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Product",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Maceta Ecológica Bambú\",\n    \"price\": 45.50\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": ["{{base_url}}"],
+							"path": ["products"]
+						},
+						"description": "Crea un nuevo producto. Solo administradores. Requiere token JWT.\n\n⚠️ Desde U3 — Trazabilidad:\nEl campo created_by (creador) se toma directamente del token JWT en el servidor. NO se envía en el body. Esto garantiza que el cliente no pueda atribuir el producto a otro usuario.\n\nEl body solo requiere: name (string) y price (number > 0)."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Product",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Maceta Ecológica Bambú (Edición Especial)\",\n    \"price\": 59.99\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/products/1",
+							"host": ["{{base_url}}"],
+							"path": ["products", "1"]
+						},
+						"description": "Actualiza nombre y/o precio de un producto. Admite actualización parcial (solo name, solo price, o ambos). Solo administradores. Requiere token JWT.\n\nLa respuesta incluye creator_username del creador original."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Product",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/1",
+							"host": ["{{base_url}}"],
+							"path": ["products", "1"]
+						},
+						"description": "Elimina un producto de la base de datos de forma permanente. Solo administradores. Requiere token JWT."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Chat",
+			"description": "Endpoints REST del módulo de Chat Interno (Unidad 2). Permiten consultar el historial de mensajes persistido en PostgreSQL. La comunicación en tiempo real ocurre por WebSocket (Socket.IO) y no es testeable desde Postman directamente.\n\nTodos los endpoints requieren token JWT.",
+			"item": [
+				{
+					"name": "Get Messages (últimos 50)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/chat/messages",
+							"host": ["{{base_url}}"],
+							"path": ["chat", "messages"]
+						},
+						"description": "Retorna los últimos 50 mensajes almacenados en la base de datos (por defecto).\n\nRespuesta:\n{\n  \"total\": 42,\n  \"limit\": 50,\n  \"offset\": 0,\n  \"messages\": [ { id, user_id, username, text, created_at }, ... ]\n}"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Messages (con paginación)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/chat/messages?limit=10&offset=0",
+							"host": ["{{base_url}}"],
+							"path": ["chat", "messages"],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Número de mensajes a retornar. Máximo permitido: 100. Por defecto: 50."
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "Número de mensajes a saltar. Incrementar en múltiplos de limit para paginar. Ej: offset=10 para página 2 con limit=10."
+								}
+							]
+						},
+						"description": "Retorna mensajes con paginación completa.\n\nEjemplos:\n• Página 1: limit=10&offset=0\n• Página 2: limit=10&offset=10\n• Página 3: limit=10&offset=20\n\nEl campo 'total' en la respuesta indica el total de mensajes en la BD para calcular el número de páginas."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000/api",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string",
+			"description": "Se llena automáticamente al ejecutar el request 'Login'."
+		}
+	]
+}

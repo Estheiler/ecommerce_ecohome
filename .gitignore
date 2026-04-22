@@ -1,0 +1,69 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# .gitignore — EcoHome Store (raíz del monorepo)
+# Cubre: Backend Express.js · Frontend React/Vite · App Flutter · PostgreSQL
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Variables de entorno ───────────────────────────────────────────────────────
+# Nunca versionar credenciales ni claves secretas
+.env
+.env.local
+.env.*.local
+
+# ── Backend Node.js / Express ──────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# ── Frontend React / Vite ──────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/vite.config.js.timestamp-*
+frontend/coverage/
+
+# ── Flutter / Android ─────────────────────────────────────────────────────────
+ecohome_mobile/.dart_tool/
+ecohome_mobile/.flutter-plugins
+ecohome_mobile/.flutter-plugins-dependencies
+ecohome_mobile/.packages
+ecohome_mobile/build/
+ecohome_mobile/pubspec.lock
+
+# Android
+ecohome_mobile/android/.gradle/
+ecohome_mobile/android/local.properties
+ecohome_mobile/android/key.properties
+ecohome_mobile/android/app/debug.keystore
+ecohome_mobile/android/app/release/
+ecohome_mobile/android/captures/
+
+# iOS (si se agrega soporte en el futuro)
+ecohome_mobile/ios/Pods/
+ecohome_mobile/ios/.symlinks/
+ecohome_mobile/ios/Flutter/Flutter.framework
+ecohome_mobile/ios/Flutter/Flutter.podspec
+ecohome_mobile
+frontend
+# ── IDEs y editores ───────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ── Sistema operativo ─────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+ehthumbs.db
